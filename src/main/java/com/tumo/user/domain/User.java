@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -36,6 +37,14 @@ public class User {
 
     @Column(name = "cash_balance", nullable = false)
     private Long cashBalance;
+
+    /**
+     * 낙관적 락 버전. 동시 주문 시 현금 잔고의 "읽기→검증→쓰기" 경합(TOCTOU)을 차단한다.
+     * Hibernate가 갱신 시 자동 증가시키며, 커밋 시점에 버전이 어긋나면
+     * OptimisticLockingFailureException이 발생한다. (ddl-auto: update로 컬럼 자동 생성)
+     */
+    @Version
+    private Long version;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

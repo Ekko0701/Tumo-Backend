@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -48,6 +49,14 @@ public class Holding {
 
     @Column(name = "average_price", nullable = false)
     private Long averagePrice;
+
+    /**
+     * 낙관적 락 버전. 동시 주문 시 보유 수량의 "읽기→검증→쓰기" 경합(TOCTOU)을 차단한다.
+     * Hibernate가 갱신 시 자동 증가시키며, 커밋 시점에 버전이 어긋나면
+     * OptimisticLockingFailureException이 발생한다. (ddl-auto: update로 컬럼 자동 생성)
+     */
+    @Version
+    private Long version;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
