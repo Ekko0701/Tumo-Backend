@@ -59,6 +59,15 @@ public enum ErrorCode {
     INSUFFICIENT_HOLDING(HttpStatus.BAD_REQUEST, "INSUFFICIENT_HOLDING", "보유 수량이 부족합니다."),
 
     /**
+     * 동일 사용자의 동시 주문으로 현금 잔고/보유 수량의 낙관적 락(@Version) 충돌이 발생한 경우.
+     */
+    ORDER_CONFLICT(
+            HttpStatus.CONFLICT,
+            "ORDER_CONFLICT",
+            "다른 주문이 동시에 처리되어 충돌이 발생했습니다. 잠시 후 다시 시도해 주세요."
+    ),
+
+    /**
      * 주문 체결에 사용할 최신 현재가를 조회할 수 없는 경우.
      */
     STOCK_PRICE_UNAVAILABLE(

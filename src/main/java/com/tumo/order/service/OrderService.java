@@ -35,6 +35,12 @@ public class OrderService {
 
     /**
      * 주문 유형에 따라 매수/매도로 분기한다.
+     *
+     * <p>매수/매도 모두 {@code User.cashBalance}와 {@code Holding.quantity}를 갱신하며,
+     * 두 엔티티의 {@code @Version}(낙관적 락) 덕분에 동일 사용자의 동시 주문에서
+     * 현금 초과 지출·보유 수량 초과 매도(TOCTOU)가 차단된다. 충돌 시 트랜잭션 커밋 시점에
+     * {@link org.springframework.dao.OptimisticLockingFailureException}이 발생하며,
+     * {@code GlobalExceptionHandler}가 이를 409 {@code ORDER_CONFLICT}로 매핑한다.
      */
     @Transactional
     public OrderResponse order(Long userId, OrderRequest request) {

@@ -3,6 +3,7 @@ package com.tumo.global.error;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -141,6 +142,24 @@ public class GlobalExceptionHandler {
     })
     public ResponseEntity<ErrorResponse> handleNotFoundException(Exception exception) {
         ErrorCode errorCode = ErrorCode.NOT_FOUND;
+
+        return ResponseEntity
+                .status(errorCode.getStatus())
+                .body(ErrorResponse.from(errorCode));
+    }
+
+    /**
+     * 낙관적 락(@Version) 충돌이 발생한 경우.
+     * 동일 사용자의 동시 주문(매수/매도)에서 User.cashBalance 또는 Holding.quantity 버전이
+     * 어긋나 트랜잭션 커밋 시점에 발생하며, 사용자 친화적인 409 ORDER_CONFLICT로 매핑한다.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLockingFailureException(
+            OptimisticLockingFailureException exception
+    ) {
+        log.warn("Optimistic locking conflict on concurrent order", exception);
+
+        ErrorCode errorCode = ErrorCode.ORDER_CONFLICT;
 
         return ResponseEntity
                 .status(errorCode.getStatus())
