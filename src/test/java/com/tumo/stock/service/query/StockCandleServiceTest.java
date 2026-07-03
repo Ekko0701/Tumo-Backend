@@ -1,6 +1,7 @@
 package com.tumo.stock.service.query;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.tumo.global.error.BusinessException;
+import com.tumo.global.error.ErrorCode;
 import com.tumo.stock.domain.candle.CandleInterval;
 import com.tumo.stock.domain.candle.StockCandle;
 import com.tumo.stock.dto.StockCandleListResponse;
@@ -166,6 +168,31 @@ class StockCandleServiceTest {
 
         assertThatThrownBy(() -> stockCandleService.getCandles(STOCK_CODE, CandleInterval.MINUTE, from, TODAY))
                 .isInstanceOf(BusinessException.class);
+
+        verify(stockCandleQueryPort, never()).findCandles(any(), any(), any(), any());
+    }
+
+    @Test
+    void allowsMinuteRangeAtExactlyCap() {
+        // 경계값: 상한과 정확히 같은 7일 기간은 통과해야 한다(거절 시작은 8일부터).
+        // 상수(7)나 비교 연산자가 >= 로 바뀌면 이 케이스가 거절되며 테스트가 깨진다.
+        LocalDate from = TODAY.minusDays(7);
+
+        assertThatNoException().isThrownBy(
+                () -> stockCandleService.getCandles(STOCK_CODE, CandleInterval.MINUTE, from, TODAY));
+
+        verify(stockCandleQueryPort).findCandles(any(), any(), any(), any());
+    }
+
+    @Test
+    void rejectsMinuteRangeOneDayOverCap() {
+        // 경계값: 상한을 하루 초과한 8일 기간은 KIS 호출 전에 거절해야 한다.
+        LocalDate from = TODAY.minusDays(8);
+
+        assertThatThrownBy(() -> stockCandleService.getCandles(STOCK_CODE, CandleInterval.MINUTE, from, TODAY))
+                .isInstanceOf(BusinessException.class)
+                .extracting(thrown -> ((BusinessException) thrown).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_CANDLE_RANGE);
 
         verify(stockCandleQueryPort, never()).findCandles(any(), any(), any(), any());
     }
