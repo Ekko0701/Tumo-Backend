@@ -37,12 +37,9 @@ public class StockService {
                         .and(Sort.by("stockCode").ascending())
         );
         Page<Stock> stockPage = stockRepository.findByMarket(market, pageRequest);
-        List<Stock> stocks = stockPage.getContent();
 
         return new StockPageResponse(
-                stocks.stream()
-                        .map(stock -> StockResponse.from(stock, refreshCurrentPrice(stock).orElse(null)))
-                        .toList(),
+                toResponses(stockPage.getContent()),
                 stockPage.getNumber(),
                 stockPage.getSize(),
                 stockPage.hasNext()
@@ -57,6 +54,17 @@ public class StockService {
         Optional<StockPrice> stockPrice = refreshCurrentPrice(stock);
 
         return StockResponse.from(stock, stockPrice.orElse(null));
+    }
+
+    /**
+     * 종목 목록을 현재가 갱신 후 응답 DTO로 변환한다.
+     * 관심종목 목록 등 여러 조회 지점이 동일한 시세 합성 로직을 공유하도록 public으로 노출한다.
+     */
+    @Transactional
+    public List<StockResponse> toResponses(List<Stock> stocks) {
+        return stocks.stream()
+                .map(stock -> StockResponse.from(stock, refreshCurrentPrice(stock).orElse(null)))
+                .toList();
     }
 
     private Optional<StockPrice> refreshCurrentPrice(Stock stock) {
