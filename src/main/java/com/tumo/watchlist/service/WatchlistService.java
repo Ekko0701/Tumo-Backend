@@ -14,12 +14,14 @@ import com.tumo.watchlist.dto.WatchedResponse;
 import com.tumo.watchlist.repository.WatchlistItemRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -66,7 +68,8 @@ public class WatchlistService {
         try {
             watchlistItemRepository.save(new WatchlistItem(user, stock));
         } catch (DataIntegrityViolationException exception) {
-            // 동시 요청으로 이미 추가됨 — 멱등 성공 처리.
+            // 동시 요청으로 이미 추가됨(유니크 제약 위반) — 멱등 성공 처리하되, 예상치 못한 제약 위반을 놓치지 않도록 로그를 남긴다.
+            log.warn("관심종목 동시 추가로 제약 위반 발생(멱등 처리). userId={}, stockCode={}", userId, stockCode, exception);
         }
     }
 
